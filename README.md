@@ -1,0 +1,27 @@
+# DEM Explorer
+
+[Português (Brasil)](README.pt-BR.md)
+
+Inspect elevation, slope and directional hillshade and download aligned GeoTIFF tiles. SRTM is the research baseline. NASADEM and Copernicus GLO-30 are selectable alternatives.
+
+## Run in the Code Editor
+
+Open a new script in your personal Earth Engine Code Editor and select your own registered Cloud project. Paste the complete contents of [src/app.js](src/app.js) and click **Run**. English is the default. The language selector offers Brazilian Portuguese. Confirming a language change starts a fresh session. Save samples and downloads first.
+
+1. Use the example coordinates near Diamantina, draw a polygon or import a WGS84 boundary.
+2. Choose an elevation source and product, set the hillshade azimuth and solar elevation if applicable, then click **Preview / update**.
+3. Choose pixel size and output projection. Click **Prepare download / tiles** and generate the required links. Set -9999 as NoData in the GIS.
+
+## Methods and outputs
+
+Earth Engine computes slope in degrees and hillshade on the source grid before clipping. Display statistics use a nominal 90 m scale with bestEffort. Float32 export preserves product values. The snapshot’s working latitude range is 56°S to 60°N for all sources. A wide area can use EPSG:6933. The original aligned grid supports up to 256 tiles with a nominal tile side of 2,400 pixels for tiled exports.
+
+Optional user-supplied polygon asset. All three elevation products are in the public Earth Engine catalog. The original uses SRTMGL1 v3 only. Source selection is the scientific input extension in this edition.
+
+## Local review
+
+The personal edition is `0.1.0-dev.1`. The original snapshot identifies itself as version 2. The source archive, its SHA-256 and the dataset inventory are documented in [Methods and provenance](docs/methods.md). To repeat the offline comparison, run `node --test tests/methods.cjs` from this directory. Authenticated Earth Engine processing and export validation are pending.
+
+## Author and citation
+
+Ivan Pereira Marques · [ORCID](https://orcid.org/0000-0001-7817-3831). The research scripts originated in his doctorate at the Instituto de Geociências, Universidade de São Paulo. Cite the software and the thesis separately when appropriate. Software licensing and public release identifiers are pending the author's review. [Software citation](CITATION.cff) · [Doctoral thesis](https://doi.org/10.11606/T.44.2023.tde-04082023-123631)

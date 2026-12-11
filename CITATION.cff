@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use DEM Explorer in your research, please cite this software."
+title: "DEM Explorer"
+type: software
+version: "0.1.0-dev.1"
+authors:
+  - family-names: "Marques"
+    given-names: "Ivan Pereira"
+    email: "ivanpereiramarques@gmail.com"
+    orcid: "https://orcid.org/0000-0001-7817-3831"
+abstract: "Inspect elevation, slope and directional hillshade and download aligned GeoTIFF tiles. SRTM is the research baseline. NASADEM and Copernicus GLO-30 are selectable alternatives."
+keywords:
+  - Google Earth Engine
+  - digital elevation models
+  - terrain analysis
+  - hillshade
+references:
+  - type: thesis
+    title: "Integração de dados multi-fonte e Implicações para a evolução geológica e metalogenética da Bacia de Castro, Paraná"
+    authors:
+      - family-names: "Marques"
+        given-names: "Ivan Pereira"
+    institution:
+      name: "Universidade de São Paulo"
+    year: 2023
+    doi: "10.11606/T.44.2023.tde-04082023-123631"
