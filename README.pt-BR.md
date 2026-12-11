@@ -10,7 +10,9 @@ Abra um script novo no Code Editor da sua conta pessoal, selecione seu projeto C
 
 1. Use as coordenadas próximas de Diamantina, desenhe um polígono ou importe um limite em WGS84.
 2. Selecione a fonte e o produto. Para o sombreado, ajuste azimute e elevação solar. Clique em **Visualizar / atualizar**.
-3. Defina resolução e projeção. Clique em **Preparar download / blocos** e gere os links desejados. Configure -9999 como NoData no SIG.
+3. Defina resolução e projeção. Clique em **Preparar download / blocos** e gere os links desejados.
+
+Para gerar um GeoTIFF numérico com NoData gravado no arquivo, escolha **GeoTIFF com NoData → Drive** para o arquivo ou bloco desejado e inicie a tarefa em **Tasks → Run** no Code Editor. A tarefa usa os mesmos pixels Float32 e a mesma grade alinhada e grava `-9999` nos metadados do TIFF. O download direto usa o mesmo valor para pixels sem dados. Para um download direto já existente, `gdal_translate -a_nodata -9999 entrada.tif saida.tif` grava uma cópia com NoData.
 
 ## Método, resultados e dependências
 
@@ -22,7 +24,7 @@ O NASADEM é um reprocessamento do SRTM, com alturas referidas ao EGM96. O Coper
 
 ## Revisão local
 
-Edição pessoal `0.1.0-dev.1`, derivada da versão 2 do script. O inventário inclui o link do original, sua cópia íntegra e o SHA-256. A comparação local abrangeu grade única e em blocos, dimensões de borda e transformação afim de exportação. O seletor das três fontes foi exercitado localmente. Execute `node --test tests/methods.cjs` nesta pasta. A validação autenticada de mapas e downloads está pendente. [Métodos e procedência](docs/methods.md)
+Edição pessoal `0.1.0-dev.1`, derivada da versão 2 do script. O inventário inclui o link do original, sua cópia íntegra e o SHA-256. A comparação local abrangeu grade única e em blocos, dimensões de borda e transformação afim de exportação. O seletor das três fontes foi exercitado localmente. Execute `node --test tests/methods.cjs` nesta pasta. No teste em projeto pessoal de 11 de dezembro de 2026, o botão de coordenadas funcionou, as três fontes de elevação geraram prévias e o SRTM foi exportado para o Drive. O GDAL reconheceu NoData -9999 e os 660.815 pixels coincidiram com o download direto. [Métodos e procedência](docs/methods.md)
 
 ## Autor e citação
 

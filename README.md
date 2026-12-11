@@ -10,7 +10,9 @@ Open a new script in your personal Earth Engine Code Editor and select your own 
 
 1. Use the example coordinates near Diamantina, draw a polygon or import a WGS84 boundary.
 2. Choose an elevation source and product, set the hillshade azimuth and solar elevation if applicable, then click **Preview / update**.
-3. Choose pixel size and output projection. Click **Prepare download / tiles** and generate the required links. Set -9999 as NoData in the GIS.
+3. Choose pixel size and output projection. Click **Prepare download / tiles** and generate the required links.
+
+For a numeric GeoTIFF with embedded NoData, choose **GeoTIFF with NoData → Drive** for the required file or tile, then start the task under **Tasks → Run** in the Code Editor. The task uses the same Float32 pixels and aligned grid and writes `-9999` into the TIFF metadata. The direct download uses the same missing-pixel value. For an existing direct download, `gdal_translate -a_nodata -9999 input.tif output.tif` writes a tagged copy.
 
 ## Methods and outputs
 
@@ -20,7 +22,7 @@ Optional user-supplied polygon asset. All three elevation products are in the pu
 
 ## Local review
 
-The personal edition is `0.1.0-dev.1`. The original snapshot identifies itself as version 2. The source archive, its SHA-256 and the dataset inventory are documented in [Methods and provenance](docs/methods.md). To repeat the offline comparison, run `node --test tests/methods.cjs` from this directory. Authenticated Earth Engine processing and export validation are pending.
+The personal edition is `0.1.0-dev.1`. The original snapshot identifies itself as version 2. The source archive, its SHA-256 and the dataset inventory are documented in [Methods and provenance](docs/methods.md). To repeat the offline comparison, run `node --test tests/methods.cjs` from this directory. On 11 December 2026 the personal-project test confirmed coordinate selection, previews from the three DEM sources and an SRTM export to Drive. GDAL read NoData -9999 and all 660,815 pixels matched the direct download.
 
 ## Author and citation
 

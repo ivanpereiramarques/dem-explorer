@@ -42,3 +42,33 @@ test('scientific outputs match the archived snapshot in both languages', () => {
     assert.equal(JSON.stringify(evaluate(methods(current, false, locale))), expected, locale);
   }
 });
+
+test('tagged export preserves the tile grid and embeds the Float32 sentinel', () => {
+  const tasks = [];
+  const bounds = [];
+  const image = {testImage: true};
+  const env = {
+    ee: {Geometry: {Rectangle: (...args) => { bounds.push(args); return 'tile'; }}},
+    ui: {Button: (label, click) => ({label, click})},
+    Export: {image: {toDrive: config => tasks.push(config)}}
+  };
+  const opening = 'function startApp(locale) {';
+  const hook = "var resultado = {setValue() {}}; return addNoDataExport;";
+  const add = vm.runInNewContext(current.replace(opening, opening + hook), env);
+  let button;
+  add({add(widget) { button = widget; }}, image, {
+    name: 'test_tile', crs: 'EPSG:32723', dimensions: [4, 3],
+    crs_transform: [30, 0, 480180, 0, -30, 7970700]
+  });
+  assert.equal(tasks.length, 0);
+  button.click();
+  assert.equal(tasks.length, 1);
+  assert.equal(tasks[0].image, image);
+  assert.equal(tasks[0].formatOptions.noData, -9999);
+  assert.equal(tasks[0].region, 'tile');
+  assert.equal(tasks[0].crs, 'EPSG:32723');
+  assert.equal(tasks[0].fileFormat, 'GeoTIFF');
+  assert.deepEqual(Array.from(tasks[0].crsTransform), [30, 0, 480180, 0, -30, 7970700]);
+  assert.deepEqual(Array.from(bounds[0][0]), [480180, 7970610, 480300, 7970700]);
+  assert.deepEqual(bounds[0].slice(1), ['EPSG:32723', false]);
+});

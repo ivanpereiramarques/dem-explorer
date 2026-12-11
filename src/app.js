@@ -1,6 +1,9 @@
 // DEM Explorer | Ivan Pereira Marques | Google Earth Engine Code Editor
 // Paste this complete file into a new personal script. No external modules are required.
 var ENGLISH = {
+  "GeoTIFF com NoData → Drive": "GeoTIFF with NoData → Drive",
+  "Abra Tasks e clique em Run para gravar o GeoTIFF no seu Drive.": "Open Tasks and click Run to save the GeoTIFF to your Drive.",
+  "Falha ao preparar a exportação: ": "Could not prepare the export: ",
   "Selecione uma área para começar.": "Select an area to begin.",
   "Elevação, declividade e sombreados direcionais\nIvan Pereira Marques • Exploração Mineral": "Elevation, slope and directional hillshade\nIvan Pereira Marques • Mineral exploration",
   "1. Escolha a área": "1. Choose the study area",
@@ -107,7 +110,7 @@ var ENGLISH = {
   " arquivo(s); aproximadamente ": " file(s), approximately ",
   " MB no total, sem compressão.": " MB total before compression.",
   "Clique em Gerar link apenas nos blocos que deseja baixar. L = linha de norte para sul; C = coluna de oeste para leste. Os blocos cobrem o retângulo envolvente; alguns podem conter apenas -9999.": "Generate links for the tiles you need. L numbers rows from north to south and C numbers columns from west to east. Tiles cover the bounding rectangle, so some may contain only -9999.",
-  "No QGIS: Raster > Miscellaneous > Build Virtual Raster ou Merge. Informe -9999 como NoData. Os GeoTIFFs têm a mesma projeção, resolução e alinhamento.": "In QGIS use Raster → Miscellaneous → Build Virtual Raster or Merge. Set NoData to -9999. All tiles share the same projection, resolution and alignment.",
+  "No QGIS: Raster > Miscellaneous > Build Virtual Raster ou Merge. Para downloads diretos, informe -9999 como NoData. Os GeoTIFFs têm a mesma projeção, resolução e alinhamento.": "In QGIS use Raster → Miscellaneous → Build Virtual Raster or Merge. For direct downloads, set NoData to -9999. All tiles share the same projection, resolution and alignment.",
   "Gerar link · L": "Generate link · L",
   "Aguarde a geração do link atual antes de pedir outro.": "Wait for the current link before requesting another.",
   "Gerando ": "Generating ",
@@ -168,6 +171,32 @@ function startApp(locale) {
   function translated(value) {
     return locale === "en" && Object.prototype.hasOwnProperty.call(ENGLISH, value) ? ENGLISH[value] : value;
   }
+  function addNoDataExport(panel, image, grid) {
+    if (typeof Export === 'undefined' || !Export.image || !Export.image.toDrive) return;
+    var button = ui.Button(translated('GeoTIFF com NoData → Drive'), function() {
+      var transform = grid.crs_transform;
+      var left = transform[2], top = transform[5];
+      var right = left + grid.dimensions[0] * transform[0];
+      var bottom = top + grid.dimensions[1] * transform[4];
+      try {
+        Export.image.toDrive({
+          image: image,
+          description: grid.name,
+          fileNamePrefix: grid.name,
+          region: ee.Geometry.Rectangle([left, bottom, right, top], grid.crs, false),
+          crs: grid.crs,
+          crsTransform: transform,
+          fileFormat: 'GeoTIFF',
+          formatOptions: {noData: -9999}
+        });
+        resultado.setValue(translated('Abra Tasks e clique em Run para gravar o GeoTIFF no seu Drive.'));
+      } catch (error) {
+        resultado.setValue(translated('Falha ao preparar a exportação: ') + error.message);
+      }
+    });
+    panel.add(button);
+  }
+
   function localizedSelect(options) {
     options.items = options.items.map(function(value) {
       var label = locale === "pt-BR" && value === "validacao" ? "validação" : translated(value);
@@ -259,7 +288,7 @@ function startApp(locale) {
       return;
     }
     invalidar(); limparDesenho();
-    areaAtual=ee.Geometry.Rectangle([w,s,e,n],'EPSG:4326',false);
+    areaAtual = ee.Geometry.BBox(w, s, e, n);
     dt.layers().add(ui.Map.GeometryLayer({geometries:[areaAtual],name:translated('Área de recorte'),color:'ff6600'}));
     infoArea.setValue(translated('Retângulo por coordenadas selecionado.'));
     mapa.centerObject(areaAtual);
@@ -522,10 +551,11 @@ function startApp(locale) {
    downloads.clear();
    downloads.add(texto(crs+' | '+escala+' m | '+grade.w+' × '+grade.h+' pixels\n'+grade.blocos.length+translated(' arquivo(s); aproximadamente ')+grade.mb.toFixed(1)+translated(' MB no total, sem compressão.')));
    downloads.add(texto(translated('Clique em Gerar link apenas nos blocos que deseja baixar. L = linha de norte para sul; C = coluna de oeste para leste. Os blocos cobrem o retângulo envolvente; alguns podem conter apenas -9999.')));
-   downloads.add(texto(translated('No QGIS: Raster > Miscellaneous > Build Virtual Raster ou Merge. Informe -9999 como NoData. Os GeoTIFFs têm a mesma projeção, resolução e alinhamento.')));
+   downloads.add(texto(translated('No QGIS: Raster > Miscellaneous > Build Virtual Raster ou Merge. Para downloads diretos, informe -9999 como NoData. Os GeoTIFFs têm a mesma projeção, resolução e alinhamento.')));
    var imagem=p.imagem.toFloat().unmask(-9999,false),ocupado=false;
    grade.blocos.forEach(function(b){
     var nome=p.nome+'_'+escala+'m_L'+b.linha+'_C'+b.coluna;
+    var grid=parametrosBloco(p,crs,escala,b);
     var linha=ui.Panel(),link=ui.Panel();
     var botao=ui.Button({label:translated('Gerar link · L')+b.linha+' C'+b.coluna+' ('+b.w+' × '+b.h+')',onClick:function(){
      if(id!==versao)return;
@@ -541,9 +571,11 @@ function startApp(locale) {
       botao.setLabel(translated('Renovar link · L')+b.linha+' C'+b.coluna);
       resultado.setValue(translated('Link pronto. Se o navegador sugerir outro nome, use o nome indicado no link. Links expirados podem ser renovados.'));
      }
-     try{imagem.getDownloadURL(parametrosBloco(p,crs,escala,b),concluir);}catch(e){concluir(null,e.message);}
+     try{imagem.getDownloadURL(grid,concluir);}catch(e){concluir(null,e.message);}
     }});
-    linha.add(botao);linha.add(link);downloads.add(linha);
+    linha.add(botao);
+    addNoDataExport(linha,imagem,grid);
+    linha.add(link);downloads.add(linha);
    });
    resultado.setValue(translated('Plano pronto: ')+grade.blocos.length+translated(' arquivo(s). Gere e baixe os blocos desejados.'));
   }
