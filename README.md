@@ -22,7 +22,7 @@ Optional user-supplied polygon asset. All three elevation products are in the pu
 
 ## Local review
 
-The personal edition is `0.1.0-dev.1`. The original snapshot identifies itself as version 2. The source archive, its SHA-256 and the dataset inventory are documented in [Methods and provenance](docs/methods.md). To repeat the offline comparison, run `node --test tests/methods.cjs` from this directory. On 11 December 2026 the personal-project test confirmed coordinate selection, previews from the three DEM sources and an SRTM export to Drive. GDAL read NoData -9999 and all 660,815 pixels matched the direct download.
+The personal edition is `0.1.0`. The original snapshot identifies itself as version 2. The source archive, its SHA-256 and the dataset inventory are documented in [Methods and provenance](docs/methods.md). To repeat the offline comparison, run `node --test tests/methods.cjs` from this directory. On 11 December 2026 the personal-project test confirmed coordinate selection, previews from the three DEM sources and an SRTM export to Drive. GDAL read NoData -9999 and all 660,815 pixels matched the direct download.
 
 ## Author and citation
 

@@ -24,7 +24,7 @@ O NASADEM é um reprocessamento do SRTM, com alturas referidas ao EGM96. O Coper
 
 ## Revisão local
 
-Edição pessoal `0.1.0-dev.1`, derivada da versão 2 do script. O inventário inclui o link do original, sua cópia íntegra e o SHA-256. A comparação local abrangeu grade única e em blocos, dimensões de borda e transformação afim de exportação. O seletor das três fontes foi exercitado localmente. Execute `node --test tests/methods.cjs` nesta pasta. No teste em projeto pessoal de 11 de dezembro de 2026, o botão de coordenadas funcionou, as três fontes de elevação geraram prévias e o SRTM foi exportado para o Drive. O GDAL reconheceu NoData -9999 e os 660.815 pixels coincidiram com o download direto. [Métodos e procedência](docs/methods.md)
+Edição pessoal `0.1.0`, derivada da versão 2 do script. O inventário inclui o link do original, sua cópia íntegra e o SHA-256. A comparação local abrangeu grade única e em blocos, dimensões de borda e transformação afim de exportação. O seletor das três fontes foi exercitado localmente. Execute `node --test tests/methods.cjs` nesta pasta. No teste em projeto pessoal de 11 de dezembro de 2026, o botão de coordenadas funcionou, as três fontes de elevação geraram prévias e o SRTM foi exportado para o Drive. O GDAL reconheceu NoData -9999 e os 660.815 pixels coincidiram com o download direto. [Métodos e procedência](docs/methods.md)
 
 ## Autor e citação
 
