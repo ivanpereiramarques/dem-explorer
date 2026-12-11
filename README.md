@@ -24,10 +24,10 @@ Optional user-supplied polygon asset. All three elevation products are in the pu
 
 ## Local review
 
-The personal edition is `0.1.1`. The slope preview runs from light grey on gentle slopes to dark grey on steep slopes. Numeric exports express slope in degrees. The original snapshot identifies itself as version 2. The source archive, its SHA-256 and the dataset inventory are documented in [Methods and provenance](docs/methods.md). To repeat the offline comparison, run `node --test tests/methods.cjs` from this directory. On 11 December 2026 the personal-project test confirmed coordinate selection, previews from the three DEM sources and an SRTM export to Drive. GDAL read NoData -9999 and all 660,815 pixels matched the direct download.
+The personal edition is `0.1.1`. The slope preview runs from light grey on gentle slopes to dark grey on steep slopes. Numeric exports express slope in degrees. If the orange selection covers the preview, open **Geometry Imports** on the map and uncheck **Clip area** to see the raster. The original snapshot identifies itself as version 2. The source archive, its SHA-256 and the dataset inventory are documented in [Methods and provenance](docs/methods.md). To repeat the offline comparison, run `node --test tests/methods.cjs` from this directory. On 11 December 2026 the personal-project test confirmed coordinate selection, previews from the three DEM sources and an SRTM export to Drive. GDAL read NoData -9999 and all 660,815 pixels matched the direct download.
 
 ## Author and citation
 
 Ivan Pereira Marques · [ORCID](https://orcid.org/0000-0001-7817-3831). The research scripts originated in his doctorate at the Instituto de Geociências, Universidade de São Paulo. Cite the software and the thesis separately when appropriate. The application code is licensed under the GNU General Public License, version 3 only (SPDX `GPL-3.0-only`). External datasets retain their respective terms of use. [License](LICENSE) [Software citation](CITATION.cff) · [Doctoral thesis](https://doi.org/10.11606/T.44.2023.tde-04082023-123631)
 
-Cite version 0.1.0 using its [Zenodo DOI](https://doi.org/10.5281/zenodo.25077985).
+Cite version 0.1.1 using its [Zenodo DOI](https://doi.org/10.5281/zenodo.25078511).

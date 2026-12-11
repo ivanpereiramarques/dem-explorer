@@ -26,10 +26,10 @@ O NASADEM é um reprocessamento do SRTM, com alturas referidas ao EGM96. O Coper
 
 ## Revisão local
 
-Edição pessoal `0.1.1`, derivada da versão 2 do script. A prévia de declividade vai do cinza-claro nas áreas planas ao cinza-escuro nas encostas íngremes. Os arquivos numéricos expressam a declividade em graus. O inventário inclui o link do original, sua cópia íntegra e o SHA-256. A comparação local abrangeu grade única e em blocos, dimensões de borda e transformação afim de exportação. O seletor das três fontes foi exercitado localmente. Execute `node --test tests/methods.cjs` nesta pasta. No teste em projeto pessoal de 11 de dezembro de 2026, o botão de coordenadas funcionou, as três fontes de elevação geraram prévias e o SRTM foi exportado para o Drive. O GDAL reconheceu NoData -9999 e os 660.815 pixels coincidiram com o download direto. [Métodos e procedência](docs/methods.md)
+Edição pessoal `0.1.1`, derivada da versão 2 do script. A prévia de declividade vai do cinza-claro nas áreas planas ao cinza-escuro nas encostas íngremes. Os arquivos numéricos expressam a declividade em graus. Se a seleção laranja cobrir a prévia, abra **Geometry Imports** no mapa e desmarque **Área de recorte** para ver o raster. O inventário inclui o link do original, sua cópia íntegra e o SHA-256. A comparação local abrangeu grade única e em blocos, dimensões de borda e transformação afim de exportação. O seletor das três fontes foi exercitado localmente. Execute `node --test tests/methods.cjs` nesta pasta. No teste em projeto pessoal de 11 de dezembro de 2026, o botão de coordenadas funcionou, as três fontes de elevação geraram prévias e o SRTM foi exportado para o Drive. O GDAL reconheceu NoData -9999 e os 660.815 pixels coincidiram com o download direto. [Métodos e procedência](docs/methods.md)
 
 ## Autor e citação
 
 Ivan Pereira Marques · [ORCID](https://orcid.org/0000-0001-7817-3831). O aplicativo deriva dos scripts da pesquisa de doutorado no Instituto de Geociências da Universidade de São Paulo. O código do aplicativo está sob a Licença Pública Geral GNU, somente versão 3 (SPDX `GPL-3.0-only`). Os dados externos mantêm suas respectivas condições de uso. [Licença](LICENSE) [Citação do software](CITATION.cff) · [Tese de doutorado](https://doi.org/10.11606/T.44.2023.tde-04082023-123631)
 
-Para citar a versão 0.1.0, use o [DOI da versão no Zenodo](https://doi.org/10.5281/zenodo.25077985).
+Para citar a versão 0.1.1, use o [DOI da versão no Zenodo](https://doi.org/10.5281/zenodo.25078511).
