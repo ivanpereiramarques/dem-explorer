@@ -1,5 +1,7 @@
 # DEM Explorer
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25077984.svg)](https://doi.org/10.5281/zenodo.25077984)
+
 [Português (Brasil)](README.pt-BR.md)
 
 Inspect elevation, slope and directional hillshade and download aligned GeoTIFF tiles. SRTM is the research baseline. NASADEM and Copernicus GLO-30 are selectable alternatives.
@@ -27,3 +29,5 @@ The personal edition is `0.1.0`. The original snapshot identifies itself as vers
 ## Author and citation
 
 Ivan Pereira Marques · [ORCID](https://orcid.org/0000-0001-7817-3831). The research scripts originated in his doctorate at the Instituto de Geociências, Universidade de São Paulo. Cite the software and the thesis separately when appropriate. The application code is licensed under the GNU General Public License, version 3 only (SPDX `GPL-3.0-only`). External datasets retain their respective terms of use. [License](LICENSE) [Software citation](CITATION.cff) · [Doctoral thesis](https://doi.org/10.11606/T.44.2023.tde-04082023-123631)
+
+Cite version 0.1.0 using its [Zenodo DOI](https://doi.org/10.5281/zenodo.25077985).
