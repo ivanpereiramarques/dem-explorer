@@ -1,0 +1,389 @@
+// AUTOMATICALLY GENERATED: location from saved link.
+Map.setCenter(264.8, 34.8, 4)
+
+/* APP SRTM v2 — Ivan Pereira Marques | 13/11/2026
+   Cole TODO este arquivo em um NOVO script do Earth Engine e clique Run.
+   Não necessita Imports, assets privados, diamantina ou imageVisParam.
+   Para atualizar: Apps > app existente > Edit; substituir fonte e salvar atualização.
+   Entrada: desenho, limites, GeoJSON, lista de vértices WGS84 ou Asset de polígonos.
+   Download de UMA camada por vez; recortes grandes divididos em blocos alinhados.
+   Até 256 blocos por plano, de no máximo 2400 × 2400 pixels Float32.
+   Links gerados individualmente sob demanda. Projeção e resolução comuns aos blocos.
+   Contraste é apenas visual. Valores exportados não são normalizados.
+   Estatísticas visuais são aproximadas (90 m, bestEffort).
+   Fora do polígono / sem cobertura: valor -9999 no arquivo; se necessário,
+   configure -9999 como NoData no GIS. Não depende de metadado NoData no TIFF.
+   SRTM: aproximadamente 30 m; selecionar 30 m não adiciona detalhe ao original.
+*/
+
+var dem = ee.Image('USGS/SRTMGL1_003').select('elevation');
+// Derivados calculados ANTES de recortar, na grade nativa do MDE.
+var declividade = ee.Terrain.slope(dem);
+var mapa = ui.Map();
+mapa.setOptions('TERRAIN');
+mapa.setCenter(-43.6, -18.25, 10);
+var painel = ui.Panel({style:{width:'365px', padding:'12px'}});
+ui.root.widgets().reset([painel, mapa]);
+ui.root.setLayout(ui.Panel.Layout.flow('horizontal'));
+mapa.style().set('stretch', 'both');
+
+function texto(t) { return ui.Label(t,{fontSize:'12px',whiteSpace:'pre-wrap'}); }
+function titulo(t) { return ui.Label(t,{fontWeight:'bold',margin:'14px 0 5px 0'}); }
+function numero(s) {
+  s = String(s).trim().replace(',', '.');
+  return s === '' ? NaN : Number(s);
+}
+var areaAtual = null;
+var produtoAtual = null;
+var versao = 0;
+var resultado = ui.Label('Selecione uma área para começar.',{whiteSpace:'pre-wrap'});
+var legenda = ui.Panel();
+var downloads = ui.Panel();
+var infoArea = texto('');
+var dt = mapa.drawingTools();
+dt.setLinked(false);
+dt.setShown(true);
+dt.setDrawModes(['rectangle','polygon']);
+
+painel.add(ui.Label('Recorte SRTM · v2',{fontSize:'23px',fontWeight:'bold',color:'#20584a'}));
+painel.add(texto('Elevação, declividade e sombreados direcionais\nIvan Pereira Marques • Exploração Mineral'));
+painel.add(titulo('1. Escolha a área'));
+painel.add(texto('Desenhe uma única área. No polígono, dê duplo clique para terminar.'));
+
+function invalidar() {
+  versao++;
+  produtoAtual = null;
+  downloads.clear(); legenda.clear();
+  mapa.layers().reset([]);
+  resultado.setValue('Clique em Visualizar / atualizar.');
+}
+function limparDesenho() {
+  dt.stop();
+  while(dt.layers().length() > 0) { dt.layers().remove(dt.layers().get(0)); }
+}
+function desenhar(tipo) {
+  invalidar(); areaAtual = null; infoArea.setValue(''); limparDesenho();
+  dt.layers().add(ui.Map.GeometryLayer({geometries:[],name:'Área de recorte',color:'ff6600'}));
+  dt.setShape(tipo); dt.draw();
+  resultado.setValue('Desenhe no mapa e depois clique em Visualizar / atualizar.');
+}
+function lerDesenho() {
+  invalidar(); areaAtual = null;
+  if(dt.layers().length() && dt.layers().get(0).geometries().length()) {
+    areaAtual = ee.Geometry(dt.layers().get(0).geometries().get(0));
+    infoArea.setValue('Área desenhada selecionada.');
+  }
+}
+dt.onDraw(function() { dt.stop(); lerDesenho(); });
+dt.onEdit(lerDesenho);
+dt.onErase(lerDesenho);
+painel.add(ui.Panel([
+  ui.Button('Retângulo',function(){desenhar('rectangle');}),
+  ui.Button('Polígono',function(){desenhar('polygon');})
+],ui.Panel.Layout.flow('horizontal')));
+
+painel.add(texto('Ou informe os limites em WGS84: oeste < leste e sul < norte. Use sinal negativo para oeste/sul.'));
+var oeste=ui.Textbox({placeholder:'Longitude oeste',value:'-43.75'});
+var leste=ui.Textbox({placeholder:'Longitude leste',value:'-43.50'});
+var sul=ui.Textbox({placeholder:'Latitude sul',value:'-18.35'});
+var norte=ui.Textbox({placeholder:'Latitude norte',value:'-18.15'});
+// Alterar os campos invalida a seleção anterior até clicar em Usar coordenadas.
+function coordenadaAlterada() {
+  invalidar(); areaAtual=null; infoArea.setValue('Campos alterados: clique em Usar coordenadas.');
+}
+[oeste,leste,sul,norte].forEach(function(w){w.onChange(coordenadaAlterada);});
+painel.add(texto('Oeste / Leste (longitude)')); painel.add(oeste); painel.add(leste);
+painel.add(texto('Sul / Norte (latitude)')); painel.add(sul); painel.add(norte);
+painel.add(ui.Button('Usar coordenadas',function(){
+  var w=numero(oeste.getValue()), e=numero(leste.getValue());
+  var s=numero(sul.getValue()), n=numero(norte.getValue());
+  if(![w,e,s,n].every(isFinite) || w>=e || s>=n || w< -180 || e>180 || s< -56 || n>60) {
+    resultado.setValue('Confira as coordenadas: oeste < leste; sul < norte. Esta versão aceita latitudes entre 56°S e 60°N, sem cruzar o antimeridiano.');
+    return;
+  }
+  invalidar(); limparDesenho();
+  areaAtual=ee.Geometry.Rectangle([w,s,e,n],'EPSG:4326',false);
+  dt.layers().add(ui.Map.GeometryLayer({geometries:[areaAtual],name:'Área de recorte',color:'ff6600'}));
+  infoArea.setValue('Retângulo por coordenadas selecionado.');
+  mapa.centerObject(areaAtual);
+}));
+painel.add(infoArea);
+
+// ===== Entrada de limites: GeoJSON, vértices e Asset =====
+// Parsers locais: preservam anéis internos; não corrigem topologia inválida.
+function normalizarGeoJSON(obj) {
+  var poligonos=[], total=0, longitudes=[];
+  function anel(coords) {
+    if(!Array.isArray(coords)) throw new Error('Anel inválido.');
+    var r=coords.map(function(p){
+      if(!Array.isArray(p) || p.length<2 || typeof p[0]!=='number' || typeof p[1]!=='number' ||
+        !isFinite(p[0]) || !isFinite(p[1]) || p[0]<-180 || p[0]>180 || p[1]<-56 || p[1]>60)
+        throw new Error('Use longitude/latitude em WGS84, com latitude entre -56 e 60. Exporte o arquivo para EPSG:4326 no QGIS.');
+      total++;longitudes.push(p[0]);
+      if(total>10000) throw new Error('Limite de 10.000 vértices nesta entrada. Simplifique uma cópia no QGIS ou use um Asset.');
+      return [p[0],p[1]];
+    });
+    var unicos={};r.forEach(function(p){unicos[p.join(',')]=true;});
+    if(Object.keys(unicos).length<3) throw new Error('Cada anel precisa de pelo menos três vértices distintos.');
+    if(r[0][0]!==r[r.length-1][0] || r[0][1]!==r[r.length-1][1]) r.push(r[0].slice());
+    return r;
+  }
+  function poligono(coords) {
+    if(!Array.isArray(coords) || !coords.length) throw new Error('Polígono vazio.');
+    poligonos.push({type:'Polygon',coordinates:coords.map(anel)});
+  }
+  function visitar(o) {
+    if(!o || typeof o!=='object') throw new Error('GeoJSON vazio ou inválido.');
+    if(o.crs) {
+      var nome=o.crs.properties && o.crs.properties.name;
+      if(!nome || !/(4326|CRS84)$/i.test(nome)) throw new Error('GeoJSON com CRS diferente de WGS84. Reexporte para EPSG:4326.');
+    }
+    if(o.type==='FeatureCollection') {
+      if(!Array.isArray(o.features)) throw new Error('FeatureCollection sem features.');
+      o.features.forEach(visitar);
+    } else if(o.type==='Feature') visitar(o.geometry);
+    else if(o.type==='Polygon') poligono(o.coordinates);
+    else if(o.type==='MultiPolygon') {
+      if(!Array.isArray(o.coordinates)) throw new Error('MultiPolygon inválido.');
+      o.coordinates.forEach(poligono);
+    } else throw new Error('Aceitos apenas Polygon/MultiPolygon, em geometria, Feature ou FeatureCollection. Pontos e linhas não delimitam um recorte.');
+  }
+  visitar(obj);
+  if(!poligonos.length) throw new Error('Nenhum polígono encontrado.');
+  if(Math.max.apply(null,longitudes)-Math.min.apply(null,longitudes)>180)
+    throw new Error('Esta versão não aceita áreas que cruzam o antimeridiano.');
+  return poligonos;
+}
+function lerVertices(textoVertices) {
+  var t=String(textoVertices).trim();
+  // Aceita cabeçalho opcional longitude,latitude ou lon,lat.
+  t=t.replace(/^(longitude|lon)\s*[,;\t ]\s*(latitude|lat)\s*/i,'');
+  // Separar linhas por ; evita perda de separador ao colar em caixa de linha única.
+  var tokens=t.split(/[\s,;]+/).filter(function(x){return x!=='';});
+  if(tokens.length<6 || tokens.length%2!==0) throw new Error('Informe pares longitude,latitude. São necessários pelo menos três vértices.');
+  var pts=[];
+  for(var i=0;i<tokens.length;i+=2) {
+    var x=Number(tokens[i]),y=Number(tokens[i+1]);
+    if(!isFinite(x)||!isFinite(y)) throw new Error('Lista inválida. Use apenas duas colunas, sem ID, altitude ou graus/minutos/segundos.');
+    pts.push([x,y]);
+  }
+  return normalizarGeoJSON({type:'Polygon',coordinates:[pts]});
+}
+function geometriaDosPoligonos(poligonos) {
+  return ee.FeatureCollection(poligonos.map(function(g){
+    return ee.Feature(ee.Geometry(g,'EPSG:4326',false));
+  })).geometry(1); // união das feições; preserva buracos não cobertos por outra feição
+}
+function receberArea(geometria,descricao) {
+  invalidar();areaAtual=null;infoArea.setValue('Validando '+descricao+'…');
+  limparDesenho();
+  var id=versao;
+  geometria.area(1).evaluate(function(m2,erro){
+    if(id!==versao)return;
+    if(erro || !m2 || m2<=0) {
+      infoArea.setValue('Importação não concluída.');
+      resultado.setValue('Não foi possível usar o limite: '+(erro||'área vazia ou inválida')+'. Confira a geometria e, para Assets, as permissões.');return;
+    }
+    areaAtual=geometria;
+    dt.layers().add(ui.Map.GeometryLayer({geometries:[areaAtual],name:'Limite importado',color:'ff6600'}));
+    mapa.centerObject(areaAtual);
+    infoArea.setValue(descricao+' | '+(m2/1e6).toFixed(2)+' km²');
+    resultado.setValue('Limite carregado. Confira no mapa e clique em Visualizar / atualizar.');
+  });
+}
+function entradaModificada() {
+  invalidar();areaAtual=null;infoArea.setValue('Entrada alterada: clique no botão de importar correspondente.');
+}
+var extras=ui.Panel({style:{shown:false}});
+painel.add(ui.Checkbox({label:'Importar limite: GeoJSON, vértices ou Asset',value:false,
+  onChange:function(v){extras.style().set('shown',v);}}));
+painel.add(extras);
+extras.add(texto('GeoJSON: no QGIS, Export > Save Features As… > GeoJSON, CRS EPSG:4326. Abra o arquivo como texto, copie tudo e cole abaixo. Aceita várias feições e buracos.'));
+var campoJSON=ui.Textbox({placeholder:'Cole o conteúdo do GeoJSON aqui',onChange:entradaModificada,style:{stretch:'horizontal'}});
+extras.add(campoJSON);
+extras.add(ui.Button('Importar GeoJSON',function(){
+  try {
+    var t=campoJSON.getValue().trim().replace(/^\uFEFF/,'');
+    if(t.length>2000000)throw new Error('Texto muito grande. Use um Asset ou simplifique uma cópia.');
+    receberArea(geometriaDosPoligonos(normalizarGeoJSON(JSON.parse(t))),'GeoJSON');
+  } catch(e){resultado.setValue('GeoJSON não importado: '+e.message);}
+}));
+extras.add(texto('Vértices em ordem ao redor do contorno: longitude,latitude; longitude,latitude. Use ponto decimal. Apenas um contorno, sem buracos; para buracos, use GeoJSON.'));
+var campoVertices=ui.Textbox({placeholder:'-43.75,-18.35; -43.50,-18.35; -43.55,-18.15',onChange:entradaModificada,style:{stretch:'horizontal'}});
+extras.add(campoVertices);
+extras.add(texto('Pode colar duas colunas de uma planilha (longitude e latitude). Se as quebras de linha forem removidas pelo navegador, separe os pares com ponto e vírgula. O polígono é fechado automaticamente.'));
+extras.add(ui.Button('Importar vértices',function(){
+  try {receberArea(geometriaDosPoligonos(lerVertices(campoVertices.getValue())),'Lista de vértices');}
+  catch(e){resultado.setValue('Lista não importada: '+e.message);}
+}));
+extras.add(texto('SHP já enviado aos Assets: informe o ID da tabela de polígonos. No App publicado, compartilhe o Asset com o App ou torne-o público somente se isso for apropriado.'));
+var campoAsset=ui.Textbox({placeholder:'projects/seu-projeto/assets/seu_limite',onChange:entradaModificada,style:{stretch:'horizontal'}});
+extras.add(campoAsset);
+extras.add(ui.Button('Usar Asset de polígonos',function(){
+  var caminho=campoAsset.getValue().trim();
+  if(!/^(projects\/[^/]+\/assets\/|users\/[^/]+\/).+/.test(caminho)) {
+    resultado.setValue('Informe o ID do Asset, não o link do navegador nem o caminho do arquivo no computador.');return;
+  }
+  invalidar();areaAtual=null;
+  var id=versao;
+  resultado.setValue('Verificando a tabela do Asset…');
+  var fc=ee.FeatureCollection(caminho);
+  fc.map(function(f){return f.set('_tipo_recorte',f.geometry().type());})
+    .aggregate_histogram('_tipo_recorte').evaluate(function(tipos,erro){
+      if(id!==versao)return;
+      if(erro){resultado.setValue('Asset indisponível: '+erro);return;}
+      var nomes=Object.keys(tipos||{});
+      if(!nomes.length || nomes.some(function(t){return t!=='Polygon' && t!=='MultiPolygon';})) {
+        resultado.setValue('Use uma tabela não vazia contendo apenas Polygon/MultiPolygon.');return;
+      }
+      receberArea(fc.geometry(1),'Asset de polígonos');
+    });
+}));
+extras.add(texto('Não há upload direto de .shp/.zip nesta interface: converta para GeoJSON ou importe o SHP nos Assets.'));
+
+painel.add(titulo('2. Produto e contraste'));
+var produto=ui.Select({items:['Elevação SRTM','Declividade','Sombreado'],value:'Elevação SRTM',onChange:invalidar});
+var azimute=ui.Select({items:['315','0','45','90','135','180','225','270'],value:'315',onChange:invalidar});
+var sol=ui.Slider({min:5,max:90,value:45,step:5,onChange:invalidar,style:{stretch:'horizontal'}});
+var contraste=ui.Select({items:['Percentis 2–98%','Mínimo–máximo'],value:'Percentis 2–98%',onChange:invalidar});
+painel.add(produto);
+painel.add(texto('Azimute (graus, somente sombreado)')); painel.add(azimute);
+painel.add(texto('Elevação solar (graus, somente sombreado)')); painel.add(sol);
+painel.add(texto('Contraste automático na área escolhida')); painel.add(contraste);
+
+function selecionarProduto() {
+  var nome=produto.getValue();
+  if(nome==='Declividade') return {imagem:declividade.rename('valor'),nome:'Declividade',unidade:'graus',arquivo:'Declividade',palette:['fff7bc','fec44f','d95f0e','7f0000']};
+  if(nome==='Sombreado') return {imagem:ee.Terrain.hillshade(dem,Number(azimute.getValue()),sol.getValue()).rename('valor'),
+    nome:'Sombreado '+azimute.getValue()+'°',unidade:'intensidade (0–255)',
+    arquivo:'Sombreado_'+azimute.getValue(),palette:['000000','ffffff']};
+  return {imagem:dem.rename('valor'),nome:'Elevação SRTM',unidade:'m',arquivo:'SRTM',palette:['145a32','8dbd68','e8dfa5','b58a62','f5f5f5']};
+}
+function visualizar() {
+  if(!areaAtual) {resultado.setValue('Primeiro desenhe uma área ou clique em Usar coordenadas.');return;}
+  invalidar();
+  var id=versao, area=areaAtual, p=selecionarProduto();
+  resultado.setValue('Calculando o contraste na área selecionada…');
+  var percentis=contraste.getValue()==='Percentis 2–98%';
+  var reducer=percentis ? ee.Reducer.percentile([2,98]) : ee.Reducer.minMax();
+  var stats=p.imagem.reduceRegion({reducer:reducer,geometry:area,scale:90,
+    bestEffort:true,maxPixels:1000000,tileScale:4});
+  stats.evaluate(function(val,erro){
+    if(id!==versao) return;
+    if(erro) {resultado.setValue('Erro ao calcular contraste: '+erro);return;}
+    var lo=val[percentis?'valor_p2':'valor_min'];
+    var hi=val[percentis?'valor_p98':'valor_max'];
+    if(lo===null || hi===null || lo===undefined || hi===undefined) {
+      resultado.setValue('Sem dados SRTM válidos nessa área.');return;
+    }
+    if(hi<=lo) hi=lo+1;
+    mapa.layers().reset([]);
+    mapa.addLayer(p.imagem.clip(area),{min:lo,max:hi,palette:p.palette},p.nome);
+    legenda.clear();
+    legenda.add(texto(p.nome+' | '+p.unidade));
+    legenda.add(texto('Contraste: '+lo.toFixed(2)+' a '+hi.toFixed(2)+'\nEstatística visual aproximada; valores do GeoTIFF são preservados.'));
+    produtoAtual={imagem:p.imagem.clip(area),area:area,nome:p.arquivo};
+    resultado.setValue('Visualização pronta. Você já pode gerar o download.');
+  });
+}
+painel.add(ui.Button({label:'Visualizar / atualizar',onClick:visualizar,style:{stretch:'horizontal'}}));
+painel.add(legenda);
+painel.add(titulo('3. Baixar GeoTIFF'));
+painel.add(texto('Áreas pequenas: arquivo único. Áreas grandes: blocos na mesma grade, para unir no QGIS.'));
+function limparDownloads(){versao++;downloads.clear();}
+var resolucao=ui.Select({items:['30','60','90','120','250','500'],value:'30',onChange:limparDownloads});
+painel.add(texto('Tamanho do pixel de saída (metros)'));painel.add(resolucao);
+var projecaoSaida=ui.Select({
+ items:['Automática — UTM local / global extensa','UTM automática — recortes locais','Global equivalente — EPSG:6933'],
+ value:'Automática — UTM local / global extensa',onChange:limparDownloads,style:{stretch:'horizontal'}
+});
+painel.add(texto('Projeção de saída'));painel.add(projecaoSaida);
+painel.add(texto('Automática: UTM até 6° de extensão em longitude; EPSG:6933 em áreas mais largas. A projeção global preserva áreas, mas distorce formas e distâncias, especialmente em latitudes altas. Pixels em metros da projeção; não são uma garantia de dimensões iguais no terreno.'));
+painel.add(texto('Fora do polígono / sem cobertura: -9999. Uma camada por arquivo. Dividir em blocos mantém a resolução escolhida; não reduz o processamento total.'));
+
+var LADO_BLOCO=2400,MAX_BLOCOS=256;
+function planejarGrade(ring,escala){
+ var xs=ring.map(function(a){return a[0];}),ys=ring.map(function(a){return a[1];});
+ if(!xs.length||!xs.concat(ys).every(isFinite)||!isFinite(escala)||escala<=0)throw new Error('Limites ou resolução inválidos.');
+ var x0=Math.floor(Math.min.apply(null,xs)/escala)*escala;
+ var y0=Math.ceil(Math.max.apply(null,ys)/escala)*escala;
+ var w=Math.ceil((Math.max.apply(null,xs)-x0)/escala);
+ var h=Math.ceil((y0-Math.min.apply(null,ys))/escala);
+ if(w<=0||h<=0)throw new Error('Recorte vazio.');
+ var unico=w<=9500&&h<=9500&&w*h*4<=28000000;
+ var cols=unico?1:Math.ceil(w/LADO_BLOCO),rows=unico?1:Math.ceil(h/LADO_BLOCO);
+ if(cols*rows>MAX_BLOCOS)throw new Error('Esta área precisaria de '+(cols*rows)+' blocos. Limite desta interface: '+MAX_BLOCOS+'. Escolha pixel maior ou divida a área.');
+ var blocos=[];
+ for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){
+  var dx=unico?0:c*LADO_BLOCO,dy=unico?0:r*LADO_BLOCO;
+  blocos.push({linha:r+1,coluna:c+1,w:unico?w:Math.min(LADO_BLOCO,w-dx),
+   h:unico?h:Math.min(LADO_BLOCO,h-dy),x:x0+dx*escala,y:y0-dy*escala});
+ }
+ return {w:w,h:h,mb:w*h*4/1e6,blocos:blocos};
+}
+function parametrosBloco(p,crs,escala,b){
+ return {name:p.nome+'_'+escala+'m_L'+b.linha+'_C'+b.coluna,crs:crs,
+  crs_transform:[escala,0,b.x,0,-escala,b.y],dimensions:[b.w,b.h],
+  format:'GEO_TIFF',filePerBand:false};
+}
+function mostrarPlano(p,crs,escala,grade,id){
+ if(id!==versao)return;
+ downloads.clear();
+ downloads.add(texto(crs+' | '+escala+' m | '+grade.w+' × '+grade.h+' pixels\n'+grade.blocos.length+' arquivo(s); aproximadamente '+grade.mb.toFixed(1)+' MB no total, sem compressão.'));
+ downloads.add(texto('Clique em Gerar link apenas nos blocos que deseja baixar. L = linha de norte para sul; C = coluna de oeste para leste. Os blocos cobrem o retângulo envolvente; alguns podem conter apenas -9999.'));
+ downloads.add(texto('No QGIS: Raster > Miscellaneous > Build Virtual Raster ou Merge. Informe -9999 como NoData. Os GeoTIFFs têm a mesma projeção, resolução e alinhamento.'));
+ var imagem=p.imagem.toFloat().unmask(-9999,false),ocupado=false;
+ grade.blocos.forEach(function(b){
+  var nome=p.nome+'_'+escala+'m_L'+b.linha+'_C'+b.coluna;
+  var linha=ui.Panel(),link=ui.Panel();
+  var botao=ui.Button({label:'Gerar link · L'+b.linha+' C'+b.coluna+' ('+b.w+' × '+b.h+')',onClick:function(){
+   if(id!==versao)return;
+   if(ocupado){resultado.setValue('Aguarde a geração do link atual antes de pedir outro.');return;}
+   ocupado=true;botao.setDisabled(true);link.clear();
+   resultado.setValue('Gerando '+nome+'…');
+   function concluir(url,erro){
+    ocupado=false;
+    if(id!==versao)return;
+    botao.setDisabled(false);
+    if(erro||!url){link.add(texto('Falha: '+(erro||'sem URL')+'. Clique novamente para tentar.'));resultado.setValue('Não foi possível gerar este bloco.');return;}
+    link.add(ui.Label({value:'BAIXAR '+nome+'.tif',targetUrl:url,style:{color:'#1565c0',fontWeight:'bold'}}));
+    botao.setLabel('Renovar link · L'+b.linha+' C'+b.coluna);
+    resultado.setValue('Link pronto. Se o navegador sugerir outro nome, use o nome indicado no link. Links expirados podem ser renovados.');
+   }
+   try{imagem.getDownloadURL(parametrosBloco(p,crs,escala,b),concluir);}catch(e){concluir(null,e.message);}
+  }});
+  linha.add(botao);linha.add(link);downloads.add(linha);
+ });
+ resultado.setValue('Plano pronto: '+grade.blocos.length+' arquivo(s). Gere e baixe os blocos desejados.');
+}
+function baixar(){
+ if(!produtoAtual){resultado.setValue('Clique em Visualizar / atualizar primeiro.');return;}
+ var id=++versao,p=produtoAtual,escala=Number(resolucao.getValue()),modoProj=projecaoSaida.getValue();
+ downloads.clear();resultado.setValue('Medindo a área e preparando a grade…');
+ p.area.bounds(10,ee.Projection('EPSG:4326')).coordinates().evaluate(function(coords,erro){
+  if(id!==versao)return;
+  if(erro||!coords||!coords.length){resultado.setValue('Erro ao medir a área: '+(erro||'limites vazios'));return;}
+  var ring=coords[0],xs=ring.map(function(v){return v[0];}),ys=ring.map(function(v){return v[1];});
+  var w=Math.min.apply(null,xs),e=Math.max.apply(null,xs),s=Math.min.apply(null,ys),n=Math.max.apply(null,ys);
+  if(e-w>180||s< -56||n>60){resultado.setValue('Use uma área entre 56°S e 60°N, sem cruzar o antimeridiano.');return;}
+  if(modoProj.indexOf('UTM')===0&&e-w>6){resultado.setValue('Área larga demais para UTM local. Escolha Automática ou Global equivalente.');return;}
+  var lon=(w+e)/2,lat=(s+n)/2,zona=Math.max(1,Math.min(60,Math.floor((lon+180)/6)+1));
+  var global=modoProj.indexOf('Global')===0||(modoProj.indexOf('Automática')===0&&e-w>6);
+  var crs=global?'EPSG:6933':'EPSG:'+((lat>=0?32600:32700)+zona);
+  p.area.bounds(10,ee.Projection(crs)).coordinates().evaluate(function(limites,erro2){
+   if(id!==versao)return;
+   if(erro2||!limites){resultado.setValue('Erro ao projetar a área: '+(erro2||'limites vazios'));return;}
+   try{mostrarPlano(p,crs,escala,planejarGrade(limites[0],escala),id);}
+   catch(ex){resultado.setValue(ex.message);}
+  });
+ });
+}
+painel.add(ui.Button({label:'Preparar download / blocos',onClick:baixar,style:{stretch:'horizontal'}}));
+painel.add(downloads);
+painel.add(resultado);
+painel.add(ui.Button('Limpar área',function(){
+  invalidar();areaAtual=null;limparDesenho();infoArea.setValue('');resultado.setValue('Selecione uma nova área.');
+}));
+painel.add(texto('Fonte: NASA/USGS SRTMGL1_003. Elevação em metros; declividade em graus.\nSHP local: converta para GeoJSON ou envie aos Assets. Use a opção Importar limite.'));
+// Os valores iniciais dos campos são apenas um exemplo próximo de Diamantina.
+// Clique em Usar coordenadas, depois Visualizar / atualizar para experimentá-lo.
