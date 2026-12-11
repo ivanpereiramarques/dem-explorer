@@ -1,6 +1,6 @@
 {
   "title": "DEM Explorer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "upload_type": "software",
   "description": "Inspect elevation, slope and directional hillshade and download aligned GeoTIFF tiles. SRTM is the research baseline. NASADEM and Copernicus GLO-30 are selectable alternatives.",
   "creators": [

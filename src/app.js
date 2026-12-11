@@ -473,7 +473,7 @@ function startApp(locale) {
     var dem = elevationImage(source, areaAtual);
     var declividade = ee.Terrain.slope(dem);
     var nome=produto.getValue();
-    if(nome==='Declividade') return {imagem:declividade.rename('valor'),nome:translated('Declividade')+' · '+source,unidade:translated('graus'),arquivo:source==='SRTM'?'Declividade':DEM_SOURCES[source].file+'_Slope',palette:['fff7bc','fec44f','d95f0e','7f0000']};
+    if(nome==='Declividade') return {imagem:declividade.rename('valor'),nome:translated('Declividade')+' · '+source,unidade:translated('graus'),arquivo:source==='SRTM'?'Declividade':DEM_SOURCES[source].file+'_Slope',palette:['f7f7f7','252525']};
     if(nome==='Sombreado') return {imagem:ee.Terrain.hillshade(dem,Number(azimute.getValue()),sol.getValue()).rename('valor'),
       nome:translated('Sombreado ')+azimute.getValue()+'° · '+source,unidade:translated('intensidade (0–255)'),
       arquivo:(source==='SRTM'?'Sombreado_':DEM_SOURCES[source].file+'_Hillshade_')+azimute.getValue(),palette:['000000','ffffff']};

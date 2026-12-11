@@ -4,8 +4,7 @@ title: "DEM Explorer"
 type: software
 license: GPL-3.0-only
 repository-code: "https://github.com/ivanpereiramarques/dem-explorer"
-version: "0.1.0"
-doi: "10.5281/zenodo.25077985"
+version: "0.1.1"
 authors:
   - family-names: "Marques"
     given-names: "Ivan Pereira"
